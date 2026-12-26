@@ -14,6 +14,8 @@ pub struct KeyStep {
     pub up: bool,
 }
 
+// The Dock's fallback must reach Windows even when software taps are enabled.
+pub(crate) const START_TAG: usize = 0x52465354;
 pub const VK_LWIN: u16 = 0x5B;
 pub const VK_A: u16 = 0x41;
 pub const VK_N: u16 = 0x4E;
@@ -81,6 +83,7 @@ pub fn send(steps: &[KeyStep]) -> bool {
     if steps.is_empty() || !is_balanced(steps) {
         return false;
     }
+    let tag = if steps.len() == 2 && steps == start_menu_steps() { START_TAG } else { 0 };
     let inputs: Vec<INPUT> = steps
         .iter()
         .map(|s| {
@@ -89,7 +92,7 @@ pub fn send(steps: &[KeyStep]) -> bool {
             if s.up {
                 flags |= KEYEVENTF_KEYUP.0;
             }
-            INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: VIRTUAL_KEY(s.vk), wScan: 0, dwFlags: KEYBD_EVENT_FLAGS(flags), time: 0, dwExtraInfo: 0 } } }
+            INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: VIRTUAL_KEY(s.vk), wScan: 0, dwFlags: KEYBD_EVENT_FLAGS(flags), time: 0, dwExtraInfo: tag } } }
         })
         .collect();
     unsafe { SendInput(&inputs, size_of::<INPUT>() as i32) as usize == inputs.len() }

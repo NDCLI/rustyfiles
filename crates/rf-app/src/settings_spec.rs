@@ -432,9 +432,11 @@ pub(crate) const PLACEMENT: &[Place] = {
     p("dock_power_skip_confirmation", Some(DockStart), Child),
     p("shell_win_key", Some(DockStart), Top),
     p("dock_win_search", Some(DockStart), Child),
+    p("dock_injected_win", Some(DockStart), Child),
     p("dock_search", Some(DockStart), Top),
     p("dock_search_hypersearch", Some(DockStart), Child),
     p("dock_weather_city", Some(DockStart), Top),
+    p("dock_game_helper", Some(DockStart), Top),
     p("dock_weather_location", Some(DockStart), Child),
     // 1.3 dock/apps
     p("dock_hyperisland", Some(DockApps), Top),

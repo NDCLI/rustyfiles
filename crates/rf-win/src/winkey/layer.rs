@@ -79,6 +79,7 @@ pub struct KeyLayer {
     given_up: bool,
     held: Held,
     // Mouse Without Borders injects both keys. Keep these separate from physical presses and Start taps.
+    injected_tap: super::machine::InjectedTap,
     remote_win: [bool; 2],
     /// None while up, otherwise whether we took the first press. Repeats and release follow it.
     remote_keys: [Option<bool>; 3],
@@ -112,6 +113,7 @@ impl KeyLayer {
             seq: 0,
             given_up: false,
             held: Held { lwin: win_left, rwin: win_right, ..Held::default() },
+            injected_tap: Default::default(),
             remote_win: [false; 2],
             remote_keys: [None; 3],
             combo_down: [false; 23],
@@ -172,6 +174,14 @@ impl KeyLayer {
         let stand_down = self.shared.standing_down();
         let stale = self.shared.stale();
         let log_only = self.shared.log_only();
+
+        // An opted-in tap never puts software input through the physical chord machine.
+        let accept = self.shared.injected_taps() && self.shared.win_on() && !stale
+            && !self.shared.game_hook() && !self.shared.remote_in_front() && !self.win.any_down();
+        if self.injected_tap.feed(k, accept) {
+            self.send_mask(log_only);
+            self.shared.post(Posted::StartTap);
+        }
 
         // A remote keyboard is indistinguishable from other software input. Do not accept
         // lower-integrity events or route injected keys through the general shortcut machine.
@@ -854,6 +864,23 @@ mod tests {
         assert!(!r.feed.push_raw(VK_LWIN, 0x5B, LLKHF_INJECTED, false));
         assert_eq!(r.mask.sent(), 0);
         assert_eq!(r.posted(), vec![]);
+    }
+
+    #[test]
+    fn injected_taps_are_opt_in_and_chords_do_not_toggle_start() {
+        let mut r = rig();
+        r.shared.set_injected_taps(true);
+        for (vk, down) in [(VK_LWIN, true), (VK_E, true), (VK_E, false), (VK_LWIN, false)] {
+            r.feed.push_raw(vk, 0, LLKHF_INJECTED, down);
+        }
+        assert!(!r.posted().contains(&Posted::StartTap));
+        for flags in [LLKHF_INJECTED | 2, LLKHF_INJECTED] {
+            for down in [true, false] { r.feed.push_raw(VK_RWIN, 0, flags, down); }
+        }
+        assert_eq!(r.posted(), vec![Posted::StartTap]);
+        r.shared.set_game_hook(true);
+        for down in [true, false] { r.feed.push_raw(VK_LWIN, 0, LLKHF_INJECTED, down); }
+        assert!(r.posted().is_empty());
     }
 
     #[test]

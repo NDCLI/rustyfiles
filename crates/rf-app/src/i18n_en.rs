@@ -3760,6 +3760,8 @@ pub const EN: &[(&str, &str)] = &[
     ("Yakındaki cihazlara dosya gönderme", "Sending files to devices nearby"),
     ("Klasörleri kurallarla düzenleme", "Tidying folders with rules"),
     ("Çizim yöntemi, performans bilgisi", "Rendering method, performance info"),
+    ("Yazılımla gönderilen Windows tuşunu kabul et", "Accept simulated Windows key taps"),
+    ("Uzak masaüstü ve diğer uygulamalar yalnızca Windows tuşunu göndererek Başlat’ı açabilir.", "Remote desktop and other apps can open Start by sending the Windows key alone."),
     ("Yönetici izinleri", "Administrator rights"),
     ("Geliştirici", "Developer"),
     ("Düzenleyici, Git durumu", "Editor, Git status"),
@@ -4349,6 +4351,9 @@ pub const EN: &[(&str, &str)] = &[
     // Copy link and the trail of moves (settings redesign, M31)
     ("Buraya ‘{x}’ sayfasından taşındı", "Moved here from ‘{x}’"),
     // the keys left to other programs as the Windows shell (settings redesign 6.11, M33)
+    ("Yönetici izinleri", "Administrator privileges"),
+    ("Yönetici olarak çalışan oyunlarda Windows tuşuyla Başlat’ı aç", "Open Start with the Windows key in elevated games"),
+    ("Dock açıldığında Windows ayrı bir klavye yardımcısı için yönetici izni ister. Kapatınca yardımcı durur.", "Windows asks for permission to run a separate keyboard helper when the Dock starts. Turning this off stops the helper."),
     ("Windows kabuğuyken", "As the Windows shell"),
     ("Yalnızca rustyfiles Windows kabuğuyken işe yarar.", "Only when rustyfiles is the Windows shell."),
     ("rustyfiles pano geçmişi açıkken Win+V onundur.", "While rustyfiles' clipboard history is on, it takes Win+V."),

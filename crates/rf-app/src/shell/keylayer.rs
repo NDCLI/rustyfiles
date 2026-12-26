@@ -70,7 +70,7 @@ fn tap_opens_search(s: &Settings) -> bool {
 }
 
 fn take_start_after_game(s: &Settings) -> bool {
-    wanted(s).0 && !tap_opens_search(s)
+    s.dock_game_helper && wanted(s).0 && !tap_opens_search(s)
 }
 
 /// Whether Win+1 .. Win+0 open the dock's apps: the dock stands in for the taskbar, unless they are left to other programs.
@@ -807,6 +807,7 @@ fn apply(cx: &mut App, role: Role) {
     let win_e = win_e_wanted(role, probes.default_fm, dock_enabled);
     let task_manager = task_manager_wanted(role, s.hypertask_key, probes.hypertask, dock_enabled);
     let search_tap = search_tap_wanted(role, s, dock_enabled);
+    let injected = win && s.dock_injected_win && !tap_opens_search(s);
     let combos = role == Role::Dock && combos_wanted(win, mode);
     let emoji = s.emoji_panel;
     let history = clip_panel_takes(View::Clipboard, s.shell_clip_panel, win, mode);
@@ -837,6 +838,7 @@ fn apply(cx: &mut App, role: Role) {
     let leave_digits = cx.try_global::<Settings>().is_some_and(|s| s.dock_leave_digits);
     let host = cx.global_mut::<KeysHost>();
     let Some(shared) = &host.shared else { return };
+    shared.set_injected_taps(injected);
     shared.set_combos(combos);
     shared.set_win_e(win_e && host.installed);
     shared.set_emoji(emoji && host.installed);
@@ -974,13 +976,18 @@ fn start(cx: &mut App, role: Role) {
         let Some(shared) = service.shared() else { return };
         let mut result = Beat::Idle;
         let mut game_tap = rf_win::dock::start_handoff::GameTap::default();
+        let mut helper = rf_win::dock::start_handoff::Helper::default();
         let mut own_start = false;
         loop {
             shared.set_remote(rf_win::winkey::remote::foreground_is_remote_client());
             let full = rf_win::dock::fullscreen::exclusive_d3d();
             let live = service.installed() && shared.delivery_available();
-            let tap = game_tap.poll(own_start && role == Role::Dock && live && !log_only && shared.win_on()
+            let requested = own_start && role == Role::Dock && !log_only;
+            helper.update(requested);
+            let tap = game_tap.poll(requested && live && shared.win_on()
                 && !shared.stale() && !shared.remote_in_front());
+            helper.allow_injected(requested && shared.injected_taps());
+            shared.set_game_hook(game_tap.listening());
             if report.unbounded_send((shared.clone(), live, full, result, tap)).is_err() {
                 break;
             }
@@ -1000,6 +1007,7 @@ fn start(cx: &mut App, role: Role) {
                 if changed || matches!(result, Beat::Reinstalled(_)) {
                     apply(cx, role);
                 }
+                if tap.is_some() { log::info!("WinTrace Dock received tap"); }
                 if let Some(game) = tap
                     && rf_win::window::foreground() == game
                     && cx.try_global::<Settings>().is_some_and(take_start_after_game)
@@ -1033,6 +1041,8 @@ mod win_e_tests {
     fn only_the_docks_own_start_shortcut_takes_over_after_a_game() {
         use super::take_start_after_game;
         let on = Settings { dock_enabled: true, shell_win_key: true, dock_own_start: true, ..Default::default() };
+        assert!(!take_start_after_game(&on));
+        let on = Settings { dock_game_helper: true, ..on };
         assert!(take_start_after_game(&on));
         assert!(!take_start_after_game(&Settings { dock_enabled: false, ..on.clone() }));
         assert!(!take_start_after_game(&Settings { shell_win_key: false, ..on.clone() }));

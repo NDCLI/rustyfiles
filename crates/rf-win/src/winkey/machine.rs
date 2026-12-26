@@ -283,6 +283,38 @@ impl WinMachine {
     }
 }
 
+// Only an uninterrupted injected press/release may toggle Start. A spoiled
+// hold stays spoiled across autorepeat until the matching release.
+#[derive(Default)]
+pub struct InjectedTap {
+    held: u32,
+    clean: bool,
+}
+
+impl InjectedTap {
+    pub fn feed(&mut self, k: &crate::switcher::hook::RawKey, enabled: bool) -> bool {
+        use crate::switcher::hook::LLKHF_ALTDOWN;
+        const LOWER_IL: u32 = 0x02;
+        if !k.injected() || !is_win(k.vk) {
+            self.clean = false;
+            return false;
+        }
+        let valid = enabled && !k.late && k.flags & (LOWER_IL | LLKHF_ALTDOWN) == 0
+            && !k.mods.ctrl() && !k.mods.shift();
+        let bit = if k.vk == VK_LWIN { 1 } else { 2 };
+        if k.down {
+            self.clean = valid && (self.held == 0 || (self.held == bit && self.clean));
+            self.held |= bit;
+            false
+        } else {
+            let tap = valid && self.clean && self.held == bit;
+            self.held &= !bit;
+            self.clean = false;
+            tap
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

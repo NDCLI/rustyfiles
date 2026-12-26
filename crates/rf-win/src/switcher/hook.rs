@@ -284,6 +284,12 @@ unsafe extern "system" fn hook_proc(code: i32, wp: windows::Win32::Foundation::W
     if code >= 0 {
         // SAFETY: for a WH_KEYBOARD_LL hook with code >= 0, lparam points to a KBDLLHOOKSTRUCT.
         let info = unsafe { &*(lp.0 as *const KBDLLHOOKSTRUCT) };
+        // Do not turn our fallback to native Start into another Start request.
+        if info.dwExtraInfo == crate::dock::triggers::START_TAG
+            && info.flags.0 & LLKHF_INJECTED != 0 && info.vkCode == crate::dock::triggers::VK_LWIN as u32
+        {
+            return unsafe { CallNextHookEx(None, code, wp, lp) };
+        }
         let down = matches!(wp.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
         // (the modifiers are known from the events this hook has seen, including this one: Shift held down while Tab arrives)
         let raw = TRACKER.with(|t| {

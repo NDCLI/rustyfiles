@@ -555,7 +555,9 @@ impl<F: KeyFeed> KeyService<F> {
         shared.set_believed(Tracked { win: l || r, alt: lalt || ralt });
         // every event the hook is called for is counted in the shared state, against the canary's count at the beats
         let counted = shared.clone();
+        let trace = log::log_enabled!(target: "rf_win::dock::start_handoff", log::Level::Info);
         let started = self.feed.start_raw(Box::new(move |k| {
+            if trace { crate::dock::start_handoff::note_edge(k); }
             counted.note_hook_called();
             layer.on_event(k)
         }));

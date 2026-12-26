@@ -99,6 +99,8 @@ pub struct Reset {
 pub struct Shared {
     clock: Arc<Clock>,
     win_on: AtomicBool,
+    injected_taps: AtomicBool,
+    game_hook: AtomicBool,
     alt_on: AtomicBool,
     /// Win+E and Win+D are ours (set by the interface: only while no Explorer is the shell).
     combos_on: AtomicBool,
@@ -159,6 +161,8 @@ impl Shared {
         Shared {
             clock,
             win_on: AtomicBool::new(false),
+            injected_taps: AtomicBool::new(false),
+            game_hook: AtomicBool::new(false),
             alt_on: AtomicBool::new(false),
             combos_on: AtomicBool::new(false),
             win_e_on: AtomicBool::new(false),
@@ -285,6 +289,22 @@ impl Shared {
     }
 
     // ---- the hook callback's side (atomics only)
+
+    pub fn set_injected_taps(&self, on: bool) {
+        self.injected_taps.store(on, Ordering::Relaxed);
+    }
+
+    pub fn injected_taps(&self) -> bool {
+        self.injected_taps.load(Ordering::Relaxed)
+    }
+
+    pub fn set_game_hook(&self, active: bool) {
+        self.game_hook.store(active, Ordering::Relaxed);
+    }
+
+    pub fn game_hook(&self) -> bool {
+        self.game_hook.load(Ordering::Relaxed)
+    }
 
     pub fn win_on(&self) -> bool {
         self.win_on.load(Ordering::Relaxed)
